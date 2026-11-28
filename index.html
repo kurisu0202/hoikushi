@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>保育士レベルチェック</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: one centered column (max 720px). Start → quiz → self-check → result, one card at a time; the level is shown as a tulip name tag. */
+:root {
+  --bg: #f3f7f4;
+  --surface: #ffffff;
+  --ink: #1f2d27;
+  --muted: #5d6f66;
+  --line: #d6e2db;
+  --leaf: #2f7a57;
+  --leaf-soft: #e1f0e7;
+  --sun: #f2b632;
+  --tulip: #e0567a;
+  --sky: #3b86c4;
+  --ok: #2f7a57;
+  --ng: #c8413c;
+  --ok-bg: #e4f3ea;
+  --ng-bg: #fbe8e6;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121a16; --surface: #1b2620; --ink: #e5eee9; --muted: #9db2a7; --line: #2e3d35;
+    --leaf: #6cc59a; --leaf-soft: #213a2d; --sun: #f5c654; --tulip: #f07c9a; --sky: #78b4e6;
+    --ok: #6cc59a; --ng: #f08480; --ok-bg: #1f3a2b; --ng-bg: #3d2322;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121a16; --surface: #1b2620; --ink: #e5eee9; --muted: #9db2a7; --line: #2e3d35;
+  --leaf: #6cc59a; --leaf-soft: #213a2d; --sun: #f5c654; --tulip: #f07c9a; --sky: #78b4e6;
+  --ok: #6cc59a; --ng: #f08480; --ok-bg: #1f3a2b; --ng-bg: #3d2322;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+main { max-width: 720px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); font-weight: 900; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px clamp(16px, 4vw, 28px);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.eyebrow {
+  font-size: 0.78rem; letter-spacing: 0.08em; font-weight: 700; color: var(--leaf);
+}
+header.top { display: flex; align-items: center; gap: 14px; }
+header.top svg { flex: none; }
+
+/* buttons */
+.btn {
+  appearance: none; border: 2px solid var(--leaf); background: var(--leaf); color: var(--surface);
+  font: 700 1rem var(--font-display); padding: 12px 22px; border-radius: 999px; cursor: pointer;
+  transition: transform .12s ease, background .12s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.ghost { background: transparent; color: var(--leaf); }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.btn:focus-visible, .choice:focus-visible, .course:focus-visible, .scale button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row.end { justify-content: flex-end; }
+
+/* start */
+.areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.area { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--leaf-soft); }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; flex: none; }
+.courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.course {
+  text-align: left; cursor: pointer; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 14px 16px; font: inherit; display: grid; gap: 2px;
+}
+.course[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf-soft); }
+.course strong { font-family: var(--font-display); font-size: 1.1rem; }
+.history { display: grid; gap: 6px; }
+.history li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-block: 4px; font-variant-numeric: tabular-nums; }
+.history ul { list-style: none; margin: 0; padding: 0; }
+
+/* quiz */
+.progress { display: grid; gap: 6px; }
+.bar { height: 8px; background: var(--leaf-soft); border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--leaf); border-radius: 999px; transition: width .25s ease; }
+.progress .meta { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; width: fit-content; }
+.question { font-size: 1.12rem; font-weight: 700; line-height: 1.7; }
+.choices { display: grid; gap: 10px; }
+.choice {
+  text-align: left; font: inherit; color: var(--ink); background: var(--surface);
+  border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.choice:hover:not(:disabled) { border-color: var(--leaf); }
+.choice .key { font: 700 .9rem var(--font-display); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--leaf-soft); color: var(--leaf); flex: none; margin-top: 1px; }
+.choice.correct { border-color: var(--ok); background: var(--ok-bg); }
+.choice.wrong { border-color: var(--ng); background: var(--ng-bg); }
+.choice:disabled { cursor: default; }
+.feedback { border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; }
+.feedback.ok { background: var(--ok-bg); }
+.feedback.ng { background: var(--ng-bg); }
+.feedback strong { font-family: var(--font-display); font-size: 1.05rem; }
+.feedback.ok strong { color: var(--ok); }
+.feedback.ng strong { color: var(--ng); }
+
+/* self check */
+.items { display: grid; gap: 14px; }
+.item { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); }
+.item:last-child { border-bottom: 0; padding-bottom: 0; }
+.scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.scale button {
+  font: 500 .82rem var(--font-body); color: var(--ink); background: var(--surface); border: 2px solid var(--line);
+  border-radius: 10px; padding: 8px 4px; cursor: pointer; line-height: 1.35;
+}
+.scale button[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf); color: var(--surface); }
+@media (max-width: 460px) { .scale { grid-template-columns: repeat(2, 1fr); } }
+
+/* result */
+.result-head { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+@media (max-width: 520px) { .result-head { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.nametag { width: 150px; max-width: 100%; }
+.score-big { font: 900 3rem/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--leaf); }
+.score-big small { font-size: 1.1rem; font-weight: 700; color: var(--muted); }
+.radar-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+@media (max-width: 600px) { .radar-wrap { grid-template-columns: 1fr; } }
+.radar { width: 100%; max-width: 400px; justify-self: center; }
+.cat-rows { display: grid; gap: 12px; }
+.cat-row { display: grid; gap: 4px; }
+.cat-row .label { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.cat-row .sub { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.advice { display: grid; gap: 10px; }
+.advice li { margin-bottom: 6px; }
+.advice ul { margin: 0; padding-left: 1.2em; }
+details.review { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+details.review summary { cursor: pointer; font-weight: 700; font-family: var(--font-display); }
+.review-item { padding-block: 12px; border-bottom: 1px dashed var(--line); display: grid; gap: 4px; }
+.review-item:last-child { border-bottom: 0; }
+.tag-ok { color: var(--ok); font-weight: 700; }
+.tag-ng { color: var(--ng); font-weight: 700; }
+footer { text-align: center; font-size: .78rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<footer>
+  <p>問題は保育所保育指針・各種ガイドライン等をもとにした学習用の目安です。実際の対応は勤務先のマニュアルや最新の法令・通知をご確認ください。</p>
+</footer>
+
+<script>
+"use strict";
+
+/* ===== 分野 ===== */
+const CATS = {
+  dev:      { name: "子どもの発達",     color: "var(--sky)",
+              tip: "月齢・年齢ごとの発達の目安（運動・言葉・社会性）を表に整理し直してみましょう。目の前の子どもの姿と結びつけて覚えると定着しやすくなります。" },
+  health:   { name: "保健・安全",       color: "var(--tulip)",
+              tip: "「教育・保育施設等における事故防止及び事故発生時の対応のためのガイドライン」や感染症対策ガイドラインを読み返し、午睡・食事・水遊びの場面ごとの確認手順を見直しましょう。" },
+  system:   { name: "保育の原理・制度", color: "var(--sun)",
+              tip: "保育所保育指針の総則（養護・5領域・10の姿）と、児童福祉法の保育士に関する規定（守秘義務など）を押さえ直しましょう。" },
+  practice: { name: "保育内容・援助",   color: "var(--leaf)",
+              tip: "日々の関わりを記録して振り返り、「なぜその援助をしたのか」を言葉にする習慣をつけましょう。先輩の保育を見学するのも効果的です。" },
+  family:   { name: "保護者支援・連携", color: "#8a6bd1",
+              tip: "保育所保育指針 第4章「子育て支援」を読み、保護者の気持ちに寄り添った伝え方や、職員間・関係機関との連携の流れを確認しましょう。" }
+};
+const CAT_KEYS = Object.keys(CATS);
+
+/* ===== 知識問題（answer は正解の choices インデックス） ===== */
+const QUESTIONS = [
+  // 子どもの発達
+  { cat: "dev", q: "一般的に、乳児の「首がすわる」のはいつ頃ですか。",
+    choices: ["生後3〜4か月頃", "生後1か月頃", "生後7〜8か月頃", "生後10〜11か月頃"], answer: 0,
+    exp: "首すわりはおおむね生後3〜4か月頃が目安です。その後、寝返り（5〜6か月頃）、おすわり（7か月頃）と続きます。" },
+  { cat: "dev", q: "見知らぬ人を怖がる「人見知り」が目立ち始めるのは、一般的にいつ頃ですか。",
+    choices: ["生後6〜8か月頃", "生後1〜2か月頃", "1歳半〜2歳頃", "3歳頃"], answer: 0,
+    exp: "生後6〜8か月頃から、特定の大人との愛着が育つことで見知らぬ人への不安が表れます。愛着形成が順調に進んでいるサインでもあります。" },
+  { cat: "dev", q: "「ワンワン きた」のような二語文が出始めるのは、一般的にいつ頃ですか。",
+    choices: ["1歳半〜2歳頃", "生後8〜10か月頃", "3歳半〜4歳頃", "5歳頃"], answer: 0,
+    exp: "1歳前後に初語（一語文）、1歳半〜2歳頃に二語文が出てくるのが目安です。個人差が大きい点も理解しておきましょう。" },
+  { cat: "dev", q: "同じ場所で同じような遊びをしているが、互いに関わり合わずそれぞれで遊んでいる状態を何と呼びますか。",
+    choices: ["平行遊び", "連合遊び", "協同遊び", "ひとり遊び"], answer: 0,
+    exp: "パーテンの遊びの分類で「平行遊び」と呼ばれ、2〜3歳頃によく見られます。やがて連合遊び、協同遊びへと発展していきます。" },
+  { cat: "dev", q: "大きな音などの刺激で、両腕を広げて抱きつくような動きをする原始反射はどれですか。",
+    choices: ["モロー反射", "把握反射", "吸啜（きゅうてつ）反射", "バビンスキー反射"], answer: 0,
+    exp: "モロー反射は新生児期に見られ、生後4〜6か月頃までに消失するのが一般的です。消失時期は神経発達の目安になります。" },
+  { cat: "dev", q: "「自分で！」「イヤ！」が増えた2歳児への関わりとして、最も適切なものはどれですか。",
+    choices: ["気持ちを受け止めたうえで、選択肢を示すなど自分で決められる工夫をする", "わがままなので、毅然と大人の指示に従わせる", "危険がなくても、時間短縮のため大人がすべてやってしまう", "落ち着くまで別室で一人にしておく"], answer: 0,
+    exp: "自我の芽生えは大切な育ちの過程です。気持ちを受け止め、「どっちの靴にする？」など自分で選べる場面をつくると、主体性を尊重しつつ生活を進められます。" },
+
+  // 保健・安全
+  { cat: "health", q: "乳幼児突然死症候群（SIDS）の予防のため、寝かせる姿勢として推奨されているのはどれですか（医学上の理由がない場合）。",
+    choices: ["1歳になるまでは仰向けに寝かせる", "1歳になるまではうつぶせに寝かせる", "横向きに寝かせ、背中にタオルを入れて固定する", "姿勢は子どもの好みに任せる"], answer: 0,
+    exp: "医学上の理由で医師からうつぶせ寝を勧められている場合を除き、1歳になるまでは仰向けに寝かせることが推奨されています。" },
+  { cat: "health", q: "事故防止ガイドラインで示されている、0歳児の午睡中の呼吸等のチェック間隔の目安はどれですか。",
+    choices: ["5分に1回程度", "10分に1回程度", "30分に1回程度", "起きるまで確認しない"], answer: 0,
+    exp: "0歳児は5分に1回程度、1・2歳児は10分に1回程度、子どもの呼吸・体位・睡眠状態を点検することが目安として示されています。" },
+  { cat: "health", q: "3歳児の口の大きさとされ、誤飲防止の目安となる直径はどれくらいですか。",
+    choices: ["約39mm", "約15mm", "約25mm", "約60mm"], answer: 0,
+    exp: "3歳児が口を開けた大きさは直径約39mmとされ、トイレットペーパーの芯を通るものは口に入る危険があります。おもちゃの点検に活用しましょう。" },
+  { cat: "health", q: "ノロウイルスが疑われる嘔吐物の処理後の消毒に適したものはどれですか。",
+    choices: ["次亜塩素酸ナトリウム（塩素系消毒剤）", "消毒用アルコール", "逆性石けん", "水拭きのみ"], answer: 0,
+    exp: "ノロウイルスにはアルコールが効きにくいため、次亜塩素酸ナトリウムを使用します。処理時は手袋・マスク・エプロンを着用し、換気も行います。" },
+  { cat: "health", q: "子どもがけいれんを起こしたときの対応として、最も適切なものはどれですか。",
+    choices: ["時間を計り様子を観察しながら、顔や体を横向きにして吐物による窒息を防ぐ", "舌をかまないよう口にタオルや指を入れる", "体を強く押さえてけいれんを止める", "大声で名前を呼びながら体を揺さぶる"], answer: 0,
+    exp: "口に物を入れたり、押さえつけたりしてはいけません。発作の時間・様子を記録し、5分以上続く場合や初めてのけいれんの場合などは救急要請を検討します。" },
+  { cat: "health", q: "ミニトマトやぶどうなど、球形で窒息の危険がある食品を提供する際の配慮として示されているものはどれですか。",
+    choices: ["4等分程度に切って提供する", "そのまま丸ごと提供し、よく噛むよう声をかける", "半分に切れば十分とする", "冷やして硬くしてから提供する"], answer: 0,
+    exp: "球形の食品は気道をふさぎやすいため、4等分程度にカットして提供します。食事中は座って食べる、口に入れすぎないなどの見守りも重要です。" },
+
+  // 保育の原理・制度
+  { cat: "system", q: "保育所保育指針に示される保育の内容の「5領域」に含まれないものはどれですか。",
+    choices: ["運動", "健康", "人間関係", "言葉"], answer: 0,
+    exp: "5領域は「健康」「人間関係」「環境」「言葉」「表現」です。運動に関わる内容は主に「健康」に含まれます。" },
+  { cat: "system", q: "保育所保育指針に示されている「幼児期の終わりまでに育ってほしい姿」はいくつの項目で構成されていますか。",
+    choices: ["10項目", "5項目", "3項目", "12項目"], answer: 0,
+    exp: "「健康な心と体」「自立心」「協同性」「道徳性・規範意識の芽生え」など10項目です。到達目標ではなく、保育を振り返る視点として活用します。" },
+  { cat: "system", q: "保育所保育指針における「養護」の2つの側面として正しいものはどれですか。",
+    choices: ["生命の保持と情緒の安定", "健康と安全", "生活習慣と社会性", "教育と保育"], answer: 0,
+    exp: "養護とは、子どもの生命の保持及び情緒の安定を図るために保育士等が行う援助や関わりのことで、教育と一体となって保育が展開されます。" },
+  { cat: "system", q: "児童福祉法に定められた保育士の守秘義務について、正しいものはどれですか。",
+    choices: ["保育士でなくなった後も、業務上知り得た人の秘密を漏らしてはならない", "勤務している間だけ守ればよい", "保護者の同意がなくても、同業者の友人には話してよい", "守秘義務は保育所長だけに課される"], answer: 0,
+    exp: "児童福祉法第18条の22により、保育士は正当な理由なく業務上知り得た人の秘密を漏らしてはならず、保育士でなくなった後も同様です。" },
+  { cat: "system", q: "児童虐待の通告について、正しいものはどれですか。",
+    choices: ["虐待を受けたと思われる段階で、確証がなくても市町村や児童相談所等に通告する", "虐待の確実な証拠がそろってから通告する", "保護者の同意を得てから通告する", "守秘義務があるため、園外には一切伝えない"], answer: 0,
+    exp: "児童虐待防止法では「虐待を受けたと思われる児童」を発見した者に通告義務があります。確証は不要で、通告は守秘義務違反にあたりません。" },
+  { cat: "system", q: "国の基準による、0歳児の保育士の配置基準はどれですか。",
+    choices: ["おおむね子ども3人につき保育士1人以上", "おおむね子ども6人につき保育士1人以上", "おおむね子ども10人につき保育士1人以上", "おおむね子ども15人につき保育士1人以上"], answer: 0,
+    exp: "0歳児はおおむね3人に1人、1・2歳児はおおむね6人に1人が国の基準です。自治体によってはより手厚い基準を設けています。" },
+
+  // 保育内容・援助
+  { cat: "practice", q: "保育所保育指針で示される乳児保育の「3つの視点」に含まれないものはどれですか。",
+    choices: ["決まりを守って集団で行動する", "健やかに伸び伸びと育つ", "身近な人と気持ちが通じ合う", "身近なものと関わり感性が育つ"], answer: 0,
+    exp: "乳児保育では5領域につながる「健やかに伸び伸びと育つ」「身近な人と気持ちが通じ合う」「身近なものと関わり感性が育つ」の3つの視点で保育を捉えます。" },
+  { cat: "practice", q: "2歳児同士でおもちゃの取り合いが起きました。最も適切な援助はどれですか。",
+    choices: ["双方の「使いたい」気持ちを言葉にして受け止め、必要に応じて同じ物を用意するなど工夫する", "先に持っていた子に必ず渡し、もう一方を叱る", "おもちゃを取り上げて、どちらも使えないようにする", "けんかは成長に必要なので、たたき合っても見守る"], answer: 0,
+    exp: "まだ言葉で気持ちを伝えにくい時期です。保育士が双方の気持ちを代弁して受け止め、安全を確保しながら関わり方を伝えていくことが大切です。" },
+  { cat: "practice", q: "「環境を通して行う保育」の考え方として、最も適切なものはどれですか。",
+    choices: ["子どもが自ら関わりたくなるよう、人・物・場などを計画的に構成する", "保育室にできるだけ多くのおもちゃを並べておく", "保育士が決めた活動を全員で同じように行う", "環境は変えずに一年間固定しておく"], answer: 0,
+    exp: "保育士等や子ども（人的環境）、施設や遊具（物的環境）、自然や社会の事象などが相互に関連し合い、子どもの主体的な活動が生まれるよう計画的に環境を構成します。" },
+  { cat: "practice", q: "描いた絵を見せに来た4歳児への声かけとして、最も適切なものはどれですか。",
+    choices: ["「赤いお花をたくさん描いたんだね。ここはどうやって描いたの？」", "「上手だね」とだけ言って次の活動を促す", "「〇〇ちゃんの方がもっと上手だったよ」", "「お花は緑の葉っぱも描かないとね」"], answer: 0,
+    exp: "表現した内容や工夫を具体的に認め、対話を広げる声かけが、子どもの自己肯定感や表現する意欲を育てます。他児との比較は避けましょう。" },
+  { cat: "practice", q: "落ち着きがなく集団活動に参加しにくい子どもへの対応として、最も適切なものはどれですか。",
+    choices: ["行動の様子や場面を記録し、職員間で共有して必要に応じて専門機関と連携する", "すぐに保護者に「発達障害だと思います」と伝える", "参加できるまで繰り返し注意する", "他の子の迷惑になるので活動から外す"], answer: 0,
+    exp: "保育士が診断名を伝えることはできません。どんな場面で困っているのかを記録し、背景を職員間で検討したうえで、保護者や専門機関と連携して支援します。" },
+  { cat: "practice", q: "指導計画のうち「短期の指導計画」にあたるものはどれですか。",
+    choices: ["週案・日案", "年間指導計画", "期の指導計画", "全体的な計画"], answer: 0,
+    exp: "長期の指導計画（年・期・月）と、それに関連しながらより具体的な子どもの生活に即した短期の指導計画（週・日）を作成します。全体的な計画はその基盤となるものです。" },
+
+  // 保護者支援・連携
+  { cat: "family", q: "保育所保育指針に示される保護者に対する子育て支援の基本として、最も適切なものはどれですか。",
+    choices: ["保護者の気持ちを受け止め、保護者の自己決定を尊重する", "保育の専門家として正しい子育ての方法を指示する", "家庭の問題には一切関わらない", "保護者の要望はすべてそのまま受け入れる"], answer: 0,
+    exp: "各家庭の実態を踏まえ、保護者の気持ちを受け止め、相互の信頼関係を基本に、保護者の自己決定を尊重することが示されています。" },
+  { cat: "family", q: "保育中に子どもが転んで膝をすりむきました。保護者への伝え方として最も適切なものはどれですか。",
+    choices: ["お迎え時に口頭で、状況・対応・その後の様子を具体的に伝える", "軽いケガなので伝えなくてよい", "連絡帳に一言書いておけば十分である", "保護者から聞かれたら説明する"], answer: 0,
+    exp: "軽いケガでも、いつ・どこで・どのように起きたか、どう対応したかを直接伝えることで信頼関係につながります。必要に応じて記録も残します。" },
+  { cat: "family", q: "社会福祉法に基づく苦情解決の仕組みで、中立・公正な立場から苦情解決に関わるために置かれるのはどれですか。",
+    choices: ["第三者委員", "苦情受付担当者", "主任保育士", "保護者会長"], answer: 0,
+    exp: "苦情解決の仕組みでは、苦情解決責任者・苦情受付担当者に加え、客観性を確保するため第三者委員を置くことが求められています。" },
+  { cat: "family", q: "保育所が行う子育て支援の対象として、保育所保育指針に照らして正しいものはどれですか。",
+    choices: ["在園児の保護者に加え、地域の子育て家庭も含まれる", "在園児の保護者のみ", "地域の子育て家庭のみ", "要支援家庭のみ"], answer: 0,
+    exp: "指針第4章では「保育所を利用している保護者に対する子育て支援」と「地域の保護者等に対する子育て支援」の両方が示されています。" },
+  { cat: "family", q: "行事で撮影した園児の写真の扱いとして、最も適切なものはどれですか。",
+    choices: ["園の規定に従って管理し、保育士個人のSNSには投稿しない", "顔が小さく写っていれば個人のSNSに投稿してよい", "保護者に頼まれたら個人のスマートフォンで送ってよい", "鍵付きアカウントなら投稿してよい"], answer: 0,
+    exp: "写真は個人情報です。園の個人情報保護の方針に沿って取り扱い、私用端末への保存や個人SNSへの投稿は行いません。" },
+  { cat: "family", q: "外国にルーツをもつ家庭の子どもを受け入れる際の配慮として、最も適切なものはどれですか。",
+    choices: ["文化や宗教による食事・習慣の違いを尊重し、保護者と相談しながら対応する", "日本の園に入ったので日本の習慣に合わせてもらう", "言葉が通じないので連絡事項は伝えない", "他の子と違う対応は不公平なので一切しない"], answer: 0,
+    exp: "子どもの国籍や文化の違いを認め、互いに尊重する心を育てることが指針でも示されています。やさしい日本語や翻訳ツールなども活用して丁寧に伝えます。" }
+];
+
+/* ===== 実践セルフチェック ===== */
+const SELF = [
+  { cat: "dev",      q: "子ども一人ひとりの発達の段階を踏まえて、関わり方や言葉かけを変えている" },
+  { cat: "dev",      q: "発達の個人差を理解し、他の子と比べずにその子なりの育ちを見守れている" },
+  { cat: "health",   q: "登園時の視診で、顔色・機嫌・体調などの変化に気づくことができる" },
+  { cat: "health",   q: "ケガや急病、災害が起きたときの対応手順を他の人に説明できる" },
+  { cat: "system",   q: "保育所保育指針の内容を意識して、日々の保育を振り返っている" },
+  { cat: "system",   q: "個人情報や守秘義務に注意して、園の内外で行動している" },
+  { cat: "practice", q: "子どもの興味・関心に合わせて、遊びや環境を工夫している" },
+  { cat: "practice", q: "指導計画を立て、実践後の振り返りを次の計画に活かしている" },
+  { cat: "family",   q: "保護者に子どもの具体的な姿を伝え、信頼関係を築けている" },
+  { cat: "family",   q: "職員間で情報を共有し、チームとして保育に取り組めている" }
+];
+const SCALE = [
+  { label: "いつもできている", v: 3 },
+  { label: "だいたいできている", v: 2 },
+  { label: "ときどきできる", v: 1 },
+  { label: "まだ難しい", v: 0 }
+];
+
+/* ===== レベル ===== */
+const LEVELS = [
+  { min: 90, lv: 5, name: "保育マスター",     msg: "知識・実践ともに高いレベルです。後輩の育成や園全体の保育の質向上をリードできる力があります。" },
+  { min: 75, lv: 4, name: "頼れるベテラン",   msg: "幅広い知識と実践力が身についています。苦手分野を補えば、さらに安定した保育ができます。" },
+  { min: 60, lv: 3, name: "一人前の保育者",   msg: "基本はしっかり身についています。分野ごとの差を確認し、根拠をもった保育を目指しましょう。" },
+  { min: 40, lv: 2, name: "成長中の保育者",   msg: "基礎が育ってきています。間違えた問題の解説を読み返し、日々の保育と結びつけていきましょう。" },
+  { min: 0,  lv: 1, name: "保育のたまご",     msg: "これからが伸びどきです。まずは保健・安全など子どもの命を守る分野から確実に押さえましょう。" }
+];
+const KNOW_WEIGHT = 0.7; // 知識 70%・セルフチェック 30%
+const COURSES = {
+  quick: { name: "クイック", perCat: 3, desc: "知識15問＋セルフチェック10問　約5分" },
+  full:  { name: "しっかり", perCat: 6, desc: "知識30問＋セルフチェック10問　約12分" }
+};
+const STORE_KEY = "hoikushi-level-history";
+
+/* ===== 状態 ===== */
+let state = { screen: "start", course: "quick", quiz: [], idx: 0, answers: [], self: {} };
+
+const $app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function loadHistory() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch { return []; } }
+function saveHistory(entry) {
+  try { const h = loadHistory(); h.unshift(entry); localStorage.setItem(STORE_KEY, JSON.stringify(h.slice(0, 10))); } catch { /* ignore */ }
+}
+
+function levelOf(score) { return LEVELS.find(l => score >= l.min); }
+
+/* チューリップ名札 */
+function nametag(lv, size = 150) {
+  return `<svg class="nametag" width="${size}" viewBox="0 0 150 170" role="img" aria-label="レベル${lv}">
+    <path d="M75 30 L95 8 L112 34 L130 14 L132 70 Q132 132 75 132 Q18 132 18 70 L20 14 L38 34 L55 8 Z" fill="var(--tulip)"/>
+    <path d="M75 30 L95 8 L112 34 L130 14 L132 70 Q132 132 75 132 Q18 132 18 70 L20 14 L38 34 L55 8 Z" fill="none" stroke="var(--ink)" stroke-opacity=".12" stroke-width="2"/>
+    <ellipse cx="75" cy="82" rx="40" ry="34" fill="var(--surface)"/>
+    <text x="75" y="72" text-anchor="middle" font-family="Zen Maru Gothic, sans-serif" font-weight="700" font-size="14" fill="var(--muted)">Lv.</text>
+    <text x="75" y="106" text-anchor="middle" font-family="Zen Maru Gothic, sans-serif" font-weight="900" font-size="40" fill="var(--tulip)">${lv}</text>
+    <rect x="71" y="132" width="8" height="30" rx="3" fill="var(--leaf)"/>
+    <path d="M75 150 Q55 138 46 150 Q60 160 75 156 Z" fill="var(--leaf)"/>
+    <path d="M75 146 Q95 132 104 144 Q90 156 75 152 Z" fill="var(--leaf)"/>
+  </svg>`;
+}
+
+/* ===== 画面: スタート ===== */
+function renderStart() {
+  const hist = loadHistory();
+  const areas = CAT_KEYS.map(k => `<div class="area"><span class="dot" style="background:${CATS[k].color}"></span><span>${CATS[k].name}</span></div>`).join("");
+  const courses = Object.entries(COURSES).map(([k, c]) => `
+    <button type="button" class="course" id="course-${k}" data-course="${k}" aria-pressed="${state.course === k}">
+      <strong>${c.name}コース</strong><span class="muted small">${c.desc}</span>
+    </button>`).join("");
+  const histHtml = hist.length ? `
+    <section class="card history" aria-labelledby="hist-h">
+      <h3 id="hist-h">これまでの結果</h3>
+      <ul>${hist.map(h => `<li><span>${esc(h.date)}（${esc(h.course)}）</span><span>Lv.${h.lv} ${esc(h.name)}　<b>${h.score}点</b></span></li>`).join("")}</ul>
+      <div class="row end"><button type="button" class="btn ghost" id="clear-hist">履歴を消去</button></div>
+    </section>` : "";
+
+  $app.innerHTML = `
+    <header class="top">
+      ${nametag("?", 64)}
+      <div>
+        <div class="eyebrow">保育士のための力だめし</div>
+        <h1>保育士レベルチェック</h1>
+      </div>
+    </header>
+    <section class="card">
+      <p>保育の知識を問うクイズと、日々の実践を振り返るセルフチェックで、あなたの保育士としてのレベルを5段階で判定します。結果では5つの分野ごとの得意・苦手と、伸ばし方のヒントを表示します。</p>
+      <div class="areas">${areas}</div>
+    </section>
+    <section class="card" aria-labelledby="course-h">
+      <h2 id="course-h">コースを選ぶ</h2>
+      <div class="courses">${courses}</div>
+      <p class="muted small">判定は「知識クイズ 70%」＋「セルフチェック 30%」で算出します。</p>
+      <div class="row end"><button type="button" class="btn" id="start">はじめる</button></div>
+    </section>
+    ${histHtml}`;
+
+  $app.querySelectorAll(".course").forEach(b => b.addEventListener("click", () => { state.course = b.dataset.course; renderStart(); document.getElementById("course-" + state.course).focus(); }));
+  document.getElementById("start").addEventListener("click", startQuiz);
+  const ch = document.getElementById("clear-hist");
+  if (ch) ch.addEventListener("click", () => {
+    if (ch.dataset.confirm) { try { localStorage.removeItem(STORE_KEY); } catch {} renderStart(); }
+    else { ch.dataset.confirm = "1"; ch.textContent = "もう一度押すと消去します"; }
+  });
+}
+
+function startQuiz() {
+  const per = COURSES[state.course].perCat;
+  let picked = [];
+  CAT_KEYS.forEach(k => { picked = picked.concat(shuffle(QUESTIONS.filter(q => q.cat === k)).slice(0, per)); });
+  state.quiz = shuffle(picked).map(q => {
+    const order = shuffle(q.choices.map((_, i) => i));
+    return { ...q, order };
+  });
+  state.idx = 0; state.answers = []; state.self = {};
+  state.screen = "quiz";
+  render();
+}
+
+/* ===== 画面: クイズ ===== */
+function renderQuiz() {
+  const total = state.quiz.length;
+  const q = state.quiz[state.idx];
+  const answered = state.answers[state.idx];
+  const cat = CATS[q.cat];
+  const keys = ["A", "B", "C", "D"];
+  const choices = q.order.map((ci, n) => {
+    let cls = "";
+    if (answered !== undefined) {
+      if (ci === q.answer) cls = "correct";
+      else if (ci === answered) cls = "wrong";
+    }
+    return `<button type="button" class="choice ${cls}" id="choice-${n}" data-ci="${ci}" ${answered !== undefined ? "disabled" : ""}>
+      <span class="key">${keys[n]}</span><span>${esc(q.choices[ci])}</span></button>`;
+  }).join("");
+  let fb = "";
+  if (answered !== undefined) {
+    const ok = answered === q.answer;
+    fb = `<div class="feedback ${ok ? "ok" : "ng"}">
+      <strong>${ok ? "正解！" : "不正解"}</strong>
+      ${ok ? "" : `<p>正解：${esc(q.choices[q.answer])}</p>`}
+      <p class="small">${esc(q.exp)}</p></div>
+      <div class="row end"><button type="button" class="btn" id="next">${state.idx + 1 < total ? "次の問題へ" : "セルフチェックへ進む"}</button></div>`;
+  }
+  $app.innerHTML = `
+    <section class="card">
+      <div class="progress">
+        <div class="meta"><span>知識クイズ</span><span>${state.idx + 1} / ${total}</span></div>
+        <div class="bar"><i style="width:${(state.idx / total) * 100}%"></i></div>
+      </div>
+      <span class="chip" style="color:${cat.color}">${cat.name}</span>
+      <p class="question">${esc(q.q)}</p>
+      <div class="choices">${choices}</div>
+      ${fb}
+    </section>
+    <div class="row"><button type="button" class="btn ghost" id="quit">最初に戻る</button></div>`;
+
+  $app.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => {
+    state.answers[state.idx] = Number(b.dataset.ci);
+    renderQuiz();
+    const n = document.getElementById("next"); if (n) n.focus();
+  }));
+  const next = document.getElementById("next");
+  if (next) next.addEventListener("click", () => {
+    if (state.idx + 1 < total) { state.idx++; renderQuiz(); document.getElementById("choice-0").focus(); }
+    else { state.screen = "self"; render(); }
+  });
+  bindQuit();
+}
+
+function bindQuit() {
+  const b = document.getElementById("quit");
+  b.addEventListener("click", () => {
+    if (b.dataset.confirm) { state.screen = "start"; render(); }
+    else { b.dataset.confirm = "1"; b.textContent = "途中の回答は消えます。もう一度押すと戻ります"; }
+  });
+}
+
+/* ===== 画面: セルフチェック ===== */
+function renderSelf() {
+  const done = Object.keys(state.self).length;
+  const items = SELF.map((s, i) => `
+    <div class="item" role="group" aria-labelledby="self-q-${i}">
+      <span class="chip" style="color:${CATS[s.cat].color}">${CATS[s.cat].name}</span>
+      <p id="self-q-${i}">${esc(s.q)}</p>
+      <div class="scale">${SCALE.map(o => `<button type="button" id="self-${i}-${o.v}" data-i="${i}" data-v="${o.v}" aria-pressed="${state.self[i] === o.v}">${o.label}</button>`).join("")}</div>
+    </div>`).join("");
+  $app.innerHTML = `
+    <section class="card">
+      <div class="progress">
+        <div class="meta"><span>実践セルフチェック</span><span>${done} / ${SELF.length}</span></div>
+        <div class="bar"><i style="width:${(done / SELF.length) * 100}%"></i></div>
+      </div>
+      <h2>ふだんの保育を振り返りましょう</h2>
+      <p class="muted small">最近1か月の自分の様子に最も近いものを選んでください。</p>
+      <div class="items">${items}</div>
+      <div class="row end"><button type="button" class="btn" id="finish" ${done < SELF.length ? "disabled" : ""}>結果を見る</button></div>
+    </section>
+    <div class="row"><button type="button" class="btn ghost" id="quit">最初に戻る</button></div>`;
+  $app.querySelectorAll(".scale button").forEach(b => b.addEventListener("click", () => {
+    state.self[b.dataset.i] = Number(b.dataset.v);
+    const y = window.scrollY; renderSelf(); window.scrollTo(0, y);
+    document.getElementById(b.id).focus({ preventScroll: true });
+  }));
+  document.getElementById("finish").addEventListener("click", () => { state.screen = "result"; state.saved = false; render(); window.scrollTo(0, 0); });
+  bindQuit();
+}
+
+/* ===== 採点 ===== */
+function computeScores() {
+  const per = {};
+  CAT_KEYS.forEach(k => per[k] = { kc: 0, kt: 0, sv: 0, st: 0 });
+  state.quiz.forEach((q, i) => { per[q.cat].kt++; if (state.answers[i] === q.answer) per[q.cat].kc++; });
+  SELF.forEach((s, i) => { per[s.cat].st += 3; per[s.cat].sv += state.self[i] ?? 0; });
+  CAT_KEYS.forEach(k => {
+    const p = per[k];
+    p.know = p.kt ? p.kc / p.kt * 100 : 0;
+    p.selfPct = p.st ? p.sv / p.st * 100 : 0;
+    p.score = Math.round(p.know * KNOW_WEIGHT + p.selfPct * (1 - KNOW_WEIGHT));
+  });
+  const total = Math.round(CAT_KEYS.reduce((a, k) => a + per[k].score, 0) / CAT_KEYS.length);
+  const correct = CAT_KEYS.reduce((a, k) => a + per[k].kc, 0);
+  return { per, total, correct };
+}
+
+/* レーダーチャート */
+function radar(per) {
+  const cx = 170, cy = 150, R = 100, n = CAT_KEYS.length;
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  let g = "";
+  [20, 40, 60, 80, 100].forEach(v => {
+    const pts = CAT_KEYS.map((_, i) => pt(i, R * v / 100).join(",")).join(" ");
+    g += `<polygon points="${pts}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  });
+  CAT_KEYS.forEach((_, i) => { const [x, y] = pt(i, R); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`; });
+  [50, 100].forEach(v => { g += `<text x="${cx + 4}" y="${cy - R * v / 100 + 12}" font-size="10" fill="var(--muted)">${v}</text>`; });
+  const data = CAT_KEYS.map((k, i) => pt(i, R * per[k].score / 100).join(",")).join(" ");
+  g += `<polygon points="${data}" fill="var(--leaf)" fill-opacity=".22" stroke="var(--leaf)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  CAT_KEYS.forEach((k, i) => {
+    const [x, y] = pt(i, R * per[k].score / 100);
+    g += `<circle cx="${x}" cy="${y}" r="4" fill="var(--leaf)"/>`;
+    const [lx, ly] = pt(i, R + 24);
+    const anchor = Math.abs(lx - cx) < 5 ? "middle" : (lx > cx ? "start" : "end");
+    g += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="var(--ink)">${CATS[k].name}</text>`;
+    g += `<text x="${lx}" y="${ly + 15}" text-anchor="${anchor}" font-size="11" fill="var(--muted)">${per[k].score}点</text>`;
+  });
+  return `<svg class="radar" viewBox="-50 0 440 300" role="img" aria-label="分野別スコアのレーダーチャート">${g}</svg>`;
+}
+
+/* ===== 画面: 結果 ===== */
+function renderResult() {
+  const { per, total, correct } = computeScores();
+  const L = levelOf(total);
+  if (!state.saved) {
+    const d = new Date();
+    saveHistory({ date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, course: COURSES[state.course].name, score: total, lv: L.lv, name: L.name });
+    state.saved = true;
+  }
+  const sorted = CAT_KEYS.slice().sort((a, b) => per[b].score - per[a].score);
+  const strong = sorted[0];
+  const weak = sorted.filter(k => per[k].score < 75);
+  const weakList = (weak.length ? weak : [sorted[sorted.length - 1]]).slice(-3).reverse();
+
+  const rows = CAT_KEYS.map(k => {
+    const p = per[k];
+    return `<div class="cat-row">
+      <div class="label"><span><span class="dot" style="display:inline-block;margin:0 6px 1px 0;background:${CATS[k].color}"></span>${CATS[k].name}</span><span>${p.score}点</span></div>
+      <div class="bar"><i style="width:${p.score}%;background:${CATS[k].color}"></i></div>
+      <div class="sub">知識 ${p.kc}/${p.kt}問正解・セルフチェック ${Math.round(p.selfPct)}%</div>
+    </div>`;
+  }).join("");
+
+  const review = state.quiz.map((q, i) => {
+    const ok = state.answers[i] === q.answer;
+    return `<div class="review-item">
+      <span class="${ok ? "tag-ok" : "tag-ng"}">${ok ? "○ 正解" : "× 不正解"}　<span class="muted small">${CATS[q.cat].name}</span></span>
+      <p>${esc(q.q)}</p>
+      ${ok ? "" : `<p class="small">あなたの回答：${esc(q.choices[state.answers[i]])}</p>`}
+      <p class="small"><b>正解：${esc(q.choices[q.answer])}</b></p>
+      <p class="small muted">${esc(q.exp)}</p>
+    </div>`;
+  }).join("");
+  const wrongCount = state.quiz.length - correct;
+
+  $app.innerHTML = `
+    <section class="card">
+      <div class="result-head">
+        ${nametag(L.lv)}
+        <div style="display:grid;gap:8px">
+          <div class="eyebrow">あなたの保育士レベル</div>
+          <h1>Lv.${L.lv} ${L.name}</h1>
+          <div class="score-big">${total}<small> / 100点</small></div>
+          <p>${L.msg}</p>
+        </div>
+      </div>
+      <p class="muted small">知識クイズ ${correct} / ${state.quiz.length}問正解（${COURSES[state.course].name}コース）</p>
+    </section>
+    <section class="card" aria-labelledby="cat-h">
+      <h2 id="cat-h">分野別のバランス</h2>
+      <div class="radar-wrap">${radar(per)}<div class="cat-rows">${rows}</div></div>
+    </section>
+    <section class="card advice" aria-labelledby="adv-h">
+      <h2 id="adv-h">伸ばし方のヒント</h2>
+      <p>いちばんの強みは<b>「${CATS[strong].name}」</b>（${per[strong].score}点）です。この分野は同僚に教える側に回ると、さらに理解が深まります。</p>
+      <ul>${weakList.map(k => `<li><b>${CATS[k].name}（${per[k].score}点）</b><br>${CATS[k].tip}</li>`).join("")}</ul>
+    </section>
+    <section class="card">
+      <details class="review">
+        <summary>問題の振り返り（不正解 ${wrongCount}問）</summary>
+        ${review}
+      </details>
+      <div class="row end">
+        <button type="button" class="btn ghost" id="home">トップへ</button>
+        <button type="button" class="btn" id="retry">もう一度チャレンジ</button>
+      </div>
+    </section>`;
+  document.getElementById("retry").addEventListener("click", startQuiz);
+  document.getElementById("home").addEventListener("click", () => { state.screen = "start"; render(); });
+}
+
+function render() {
+  ({ start: renderStart, quiz: renderQuiz, self: renderSelf, result: renderResult })[state.screen]();
+}
+render();
+</script>
+</body>
+</html>
